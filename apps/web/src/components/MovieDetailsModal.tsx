@@ -13,6 +13,38 @@ type MovieDetailsModalProps = {
   onClose: () => void
 }
 
+// Module-level cache — persists across mount/unmount of the modal,
+// since it lives outside the component.
+const detailsCache = new Map<string, MovieDetails>()
+// Tracks in-flight requests so rapid open/close/open doesn't fire duplicates.
+const pendingRequests = new Map<string, Promise<MovieDetails>>()
+
+function getMovieDetails(token: string, movieId: string): Promise<MovieDetails> {
+  const cached = detailsCache.get(movieId)
+  if (cached) {
+    return Promise.resolve(cached)
+  }
+
+  const pending = pendingRequests.get(movieId)
+  if (pending) {
+    return pending
+  }
+
+  const request = fetchMovieDetails(token, movieId)
+    .then((result) => {
+      detailsCache.set(movieId, result)
+      pendingRequests.delete(movieId)
+      return result
+    })
+    .catch((err) => {
+      pendingRequests.delete(movieId)
+      throw err
+    })
+
+  pendingRequests.set(movieId, request)
+  return request
+}
+
 export function MovieDetailsModal({
   token,
   movieId,
@@ -23,14 +55,26 @@ export function MovieDetailsModal({
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    setIsLoading(true)
+    let isCancelled = false
+
     setError(null)
 
-    fetchMovieDetails(token, movieId)
+    const cached = detailsCache.get(movieId)
+    if (cached) {
+      setDetail(cached)
+      setIsLoading(false)
+      return
+    }
+
+    setIsLoading(true)
+
+    getMovieDetails(token, movieId)
       .then((result) => {
+        if (isCancelled) return
         setDetail(result)
       })
       .catch((cause: unknown) => {
+        if (isCancelled) return
         const message =
           cause instanceof Error
             ? cause.message
@@ -39,8 +83,13 @@ export function MovieDetailsModal({
         setDetail(null)
       })
       .finally(() => {
+        if (isCancelled) return
         setIsLoading(false)
       })
+
+    return () => {
+      isCancelled = true
+    }
   }, [token, movieId])
 
   useEffect(() => {
