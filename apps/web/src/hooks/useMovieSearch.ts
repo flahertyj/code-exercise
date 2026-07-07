@@ -1,9 +1,5 @@
-import { useEffect, useState } from 'react'
-import {
-  fetchMovies,
-  type MovieSearchParams,
-  type MovieSummary,
-} from '../services/api.ts'
+import { useQuery } from '@tanstack/react-query'
+import { fetchMovies, type MovieSearchParams } from '../services/api.ts'
 
 type UseMovieSearchArgs = {
   token: string | null
@@ -12,57 +8,28 @@ type UseMovieSearchArgs = {
   limit: number
 }
 
-type UseMovieSearchResult = {
-  movies: MovieSummary[]
-  totalPages: number
-  isLoading: boolean
-  error: string | null
-}
-
 export function useMovieSearch({
   token,
   query,
   page,
   limit,
-}: UseMovieSearchArgs): UseMovieSearchResult {
-  const [movies, setMovies] = useState<MovieSummary[]>([])
-  const [totalPages, setTotalPages] = useState(0)
-  const [isLoading, setIsLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+}: UseMovieSearchArgs) {
+  const params: MovieSearchParams = {
+    page,
+    limit,
+    search: query || undefined,
+  }
 
-  useEffect(() => {
-    if (!token) {
-      return
-    }
+  const { data, isLoading, error } = useQuery({
+    queryKey: ['movies', query, page, limit],
+    queryFn: () => fetchMovies(token as string, params),
+    enabled: !!token, // don't run until token exists — mirrors your old `if (!token) return`
+  })
 
-    const authToken = token
-    setIsLoading(true)
-    setError(null)
-
-    const params: MovieSearchParams = {
-      page,
-      limit,
-      search: query || undefined,
-    }
-
-    fetchMovies(authToken, params)
-      .then((result) => {
-        setMovies(result.data)
-        setTotalPages(result.totalPages)
-      })
-      .catch((cause: unknown) => {
-        const message =
-          cause instanceof Error
-            ? cause.message
-            : 'Unable to fetch movies. Please try again.'
-        setError(message)
-        setMovies([])
-        setTotalPages(0)
-      })
-      .finally(() => {
-        setIsLoading(false)
-      })
-  }, [token, query, page, limit])
-
-  return { movies, totalPages, isLoading, error }
+  return {
+    movies: data?.data ?? [],
+    totalPages: data?.totalPages ?? 0,
+    isLoading,
+    error: error instanceof Error ? error.message : error ? 'Unable to fetch movies. Please try again.' : null,
+  }
 }

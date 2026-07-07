@@ -1,6 +1,8 @@
 import './App.css'
 import { type ReactElement } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+
 import { useAuth } from './context/AuthContext.tsx'
 import { LoginPage } from './pages/LoginPage.tsx'
 import { MovieSearchPage } from './pages/MovieSearchPage.tsx'
@@ -15,6 +17,15 @@ function ProtectedRoute({ children }: { children: ReactElement }) {
   return children
 }
 
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 5 * 60 * 1000, // treat data as fresh for 5 min — no refetch on remount within that window
+      retry: 1,
+    },
+  },
+})
+
 function App() {
   return (
     <BrowserRouter>
@@ -25,7 +36,9 @@ function App() {
           path="/browse"
           element={
             <ProtectedRoute>
-              <MovieSearchPage />
+              <QueryClientProvider client={queryClient}>
+                <MovieSearchPage />
+              </QueryClientProvider>
             </ProtectedRoute>
           }
         />

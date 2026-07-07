@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react'
-import { fetchMovieDetails, type MovieDetails } from '../services/api.ts'
+import { useEffect } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { fetchMovieDetails } from '../services/api.ts'
 import {
   formatAudienceRating,
   formatDate,
@@ -18,30 +19,14 @@ export function MovieDetailsModal({
   movieId,
   onClose,
 }: MovieDetailsModalProps) {
-  const [detail, setDetail] = useState<MovieDetails | null>(null)
-  const [isLoading, setIsLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-
-  useEffect(() => {
-    setIsLoading(true)
-    setError(null)
-
-    fetchMovieDetails(token, movieId)
-      .then((result) => {
-        setDetail(result)
-      })
-      .catch((cause: unknown) => {
-        const message =
-          cause instanceof Error
-            ? cause.message
-            : 'Unable to load movie details.'
-        setError(message)
-        setDetail(null)
-      })
-      .finally(() => {
-        setIsLoading(false)
-      })
-  }, [token, movieId])
+  const {
+    data: detail,
+    isLoading,
+    error,
+  } = useQuery({
+    queryKey: ['movieDetails', movieId],
+    queryFn: () => fetchMovieDetails(token, movieId),
+  })
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
@@ -55,6 +40,9 @@ export function MovieDetailsModal({
       window.removeEventListener('keydown', handleKeyDown)
     }
   }, [onClose])
+
+  const errorMessage =
+    error instanceof Error ? error.message : error ? 'Unable to load movie details.' : null
 
   return (
     <div
@@ -73,8 +61,8 @@ export function MovieDetailsModal({
           Close
         </button>
 
-        {error ? (
-          <p className="form__error">{error}</p>
+        {errorMessage ? (
+          <p className="form__error">{errorMessage}</p>
         ) : isLoading || !detail ? (
           <div className="empty-state">Loading details…</div>
         ) : (
