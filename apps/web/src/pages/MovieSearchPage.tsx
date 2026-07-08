@@ -22,11 +22,6 @@ export function MovieSearchPage() {
     page,
     limit: PAGE_SIZE,
   })
-  console.log("TOKEN", token);
-  console.log("query", query);
-  console.log("page", page);
-  console.log("MOVIES", movies);
-  console.log("QUERY", query);
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
