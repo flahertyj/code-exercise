@@ -8,6 +8,20 @@ import { MovieDetailsModal } from '../components/MovieDetailsModal.tsx'
 const PAGE_SIZE = 12
 
 export function MovieSearchPage() {
+  function search() {
+    setQuery(searchInput.trim())
+    setPage(1)
+  }
+  const debounce = (callback: any, wait: any) => {
+    let timeoutId: any = null;
+    return (...args) => {
+      window.clearTimeout(timeoutId);
+      timeoutId = window.setTimeout(() => {
+        callback(...args);
+      }, wait);
+    };
+  };
+  const debouncedSearch = debounce(search, 2000);
   const { token, logout } = useAuth()
   const navigate = useNavigate()
 
@@ -25,8 +39,7 @@ export function MovieSearchPage() {
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    setQuery(searchInput.trim())
-    setPage(1)
+    search()
   }
 
   function handleClearSearch() {
@@ -51,6 +64,15 @@ export function MovieSearchPage() {
         ? 'No results'
         : 'No movies on this page'
       : `${movies.length} on this page`
+
+  const onChangeSearch = (event: any) => {
+    setSearchInput(event.target.value);
+
+    // Check if size of string is greater than 2, if so search.
+    if (event?.target?.value?.length >= 2) {
+      debouncedSearch();
+    }
+  }
 
   return (
     <div className="page">
@@ -79,7 +101,7 @@ export function MovieSearchPage() {
               className="input"
               placeholder="e.g. star"
               value={searchInput}
-              onChange={(event) => setSearchInput(event.target.value)}
+              onChange={onChangeSearch}
             />
           </div>
 

@@ -21,6 +21,8 @@ export function MovieDetailsModal({
   const [detail, setDetail] = useState<MovieDetails | null>(null)
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // New abortcontroller
+  // We want to make sure the latest API results are what we have.
 
   useEffect(() => {
     setIsLoading(true)
@@ -28,9 +30,11 @@ export function MovieDetailsModal({
 
     fetchMovieDetails(token, movieId)
       .then((result) => {
+        // Use abort controller to determine if already going, if so abort.
         setDetail(result)
       })
       .catch((cause: unknown) => {
+        // Use abort controller to determine if already going, if so abort.
         const message =
           cause instanceof Error
             ? cause.message
@@ -39,8 +43,11 @@ export function MovieDetailsModal({
         setDetail(null)
       })
       .finally(() => {
+        // Use abort controller to determine if already going, if so abort.
         setIsLoading(false)
       })
+
+      // Remember to clean up when closing.
   }, [token, movieId])
 
   useEffect(() => {
@@ -63,6 +70,8 @@ export function MovieDetailsModal({
       aria-modal="true"
       aria-labelledby="movie-modal-title"
       aria-busy={isLoading}
+      // TODO: Closes modal but introduces bug where if clicked wherever so need to fix that.
+      onClick={onClose}
     >
       <div className="modal">
         <button
