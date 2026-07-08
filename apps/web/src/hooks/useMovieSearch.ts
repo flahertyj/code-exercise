@@ -36,8 +36,10 @@ export function useMovieSearch({
     }
 
     const authToken = token
+    const controller = new AbortController()
     setIsLoading(true)
     setError(null)
+    console.log("USE MOVIE SEARCH CONTROLLER STATUS", controller.signal);
 
     const params: MovieSearchParams = {
       page,
@@ -45,12 +47,20 @@ export function useMovieSearch({
       search: query || undefined,
     }
 
-    fetchMovies(authToken, params)
+    fetchMovies(authToken, params, controller.signal)
       .then((result) => {
+        if (controller.signal.aborted) {
+          return
+        }
+
         setMovies(result.data)
         setTotalPages(result.totalPages)
       })
       .catch((cause: unknown) => {
+        if (controller.signal.aborted) {
+          return
+        }
+
         const message =
           cause instanceof Error
             ? cause.message
@@ -60,8 +70,16 @@ export function useMovieSearch({
         setTotalPages(0)
       })
       .finally(() => {
+        if (controller.signal.aborted) {
+          return
+        }
+
         setIsLoading(false)
       })
+
+    return () => {
+      controller.abort()
+    }
   }, [token, query, page, limit])
 
   return { movies, totalPages, isLoading, error }

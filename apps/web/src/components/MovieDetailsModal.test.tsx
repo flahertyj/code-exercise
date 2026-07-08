@@ -29,7 +29,11 @@ describe('MovieDetailsModal', () => {
     )
 
     expect(await screen.findByText(/a short synopsis/i)).toBeInTheDocument()
-    expect(mockFetchMovieDetails).toHaveBeenCalledWith('test-token', 'movie-1')
+    expect(mockFetchMovieDetails).toHaveBeenCalledWith(
+      'test-token',
+      'movie-1',
+      expect.any(AbortSignal),
+    )
 
     await user.click(screen.getByRole('button', { name: /close/i }))
     expect(onClose).toHaveBeenCalled()

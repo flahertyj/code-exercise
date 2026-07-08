@@ -273,7 +273,7 @@ describe('MovieSearchPage', () => {
    * ─────────────────────────────────────────────────────────────────────────
    */
 
-  it.skip('list reflects the latest search even when responses arrive out of order', async () => {
+  it('list reflects the latest search even when responses arrive out of order', async () => {
     const user = userEvent.setup()
 
     let resolveFirst: (value: {
@@ -316,7 +316,7 @@ describe('MovieSearchPage', () => {
     })
   })
 
-  it.skip('modal shows the most recently opened movie even when detail responses arrive out of order', async () => {
+  it('modal shows the most recently opened movie even when detail responses arrive out of order', async () => {
     const user = userEvent.setup()
 
     mockFetchMovies.mockReset()

@@ -23,14 +23,24 @@ export function MovieDetailsModal({
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
+    const controller = new AbortController()
     setIsLoading(true)
     setError(null)
+    console.log("MOVIE MODAL CONTROLLER STATUS", controller.signal);
 
-    fetchMovieDetails(token, movieId)
+    fetchMovieDetails(token, movieId, controller.signal)
       .then((result) => {
+        if (controller.signal.aborted) {
+          return
+        }
+
         setDetail(result)
       })
       .catch((cause: unknown) => {
+        if (controller.signal.aborted) {
+          return
+        }
+
         const message =
           cause instanceof Error
             ? cause.message
@@ -39,8 +49,16 @@ export function MovieDetailsModal({
         setDetail(null)
       })
       .finally(() => {
+        if (controller.signal.aborted) {
+          return
+        }
+
         setIsLoading(false)
       })
+
+    return () => {
+      controller.abort()
+    }
   }, [token, movieId])
 
   useEffect(() => {
